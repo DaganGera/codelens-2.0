@@ -22,6 +22,8 @@ from parser import parse_codebase
 from repomap import build_repo_map
 from graph import build_dependency_graph
 from llm import analyze_all, chat as llm_chat
+from code_smells import detect_code_smells, summarize_smells
+from security_scan import scan_files_for_vulnerabilities
 from models import UrlRequest, ChatRequest, AnalysisResult
 
 app = FastAPI(title="CodeLens API", version="1.0.0")
@@ -103,9 +105,16 @@ async def _run_pipeline(ingest_result: dict) -> dict:
             parsed.get("flat_files", [])
         )
 
+        # ── Step 4b: Code smell detection ──────────────────────────────
+        code_smells = detect_code_smells(parsed)
+        smell_summary = summarize_smells(code_smells)
+
+        # ── Step 4c: Security Scanning ──────────────────────────────
+        security_findings = scan_files_for_vulnerabilities(parsed.get("flat_files_with_content", []))
+
         # ── Step 5: LLM Analysis ─────────────────────────────────────
         update_status(job_id, 5, "AI generating insights...")
-        llm_result = await analyze_all(repo_map, parsed, repo_name)
+        llm_result = await analyze_all(repo_map, parsed, repo_name, security_findings)
 
         # ── Build response ────────────────────────────────────────────
         elapsed = time.time() - start_time
@@ -123,8 +132,13 @@ async def _run_pipeline(ingest_result: dict) -> dict:
             "definitions": parsed.get("definitions", []),
             "function_descriptions": llm_result.get("function_descriptions", {}),
             "execution_flow": llm_result.get("execution_flow", ""),
+            "readme": llm_result.get("readme", ""),
             "entry_points": parsed.get("entry_points", []),
             "repo_map": repo_map,
+            "code_smells": code_smells,
+            "smell_summary": smell_summary,
+            "security_findings": security_findings,
+            "security_explanations": llm_result.get("security_explanations", ""),
             "analysis_time": round(elapsed, 1),
         }
 

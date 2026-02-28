@@ -9,16 +9,16 @@
 }
 
 ::-webkit-scrollbar-track {
-    background: #0D1117;
+    background: #000000;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #30363D;
+    background: #27272A;
     border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #484F58;
+    background: #3F3F46;
 }
 
 /* Smooth transitions globally */
@@ -40,9 +40,10 @@ body {
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background-color: #0D1117;
-    color: #E6EDF3;
+    background-color: #000000;
+    color: #EDEDED;
     font-family: 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.015em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -83,4 +84,57 @@ pre,
 
 .animate-slideIn {
     animation: slideInRight 0.3s ease-out forwards;
+}
+
+/* Staggered animation delays for list items */
+.stagger-1 {
+    animation-delay: 50ms;
+}
+
+.stagger-2 {
+    animation-delay: 100ms;
+}
+
+.stagger-3 {
+    animation-delay: 150ms;
+}
+
+.stagger-4 {
+    animation-delay: 200ms;
+}
+
+.stagger-5 {
+    animation-delay: 250ms;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slideInUp {
+    animation: slideInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -1000px 0;
+    }
+
+    100% {
+        background-position: 1000px 0;
+    }
+}
+
+.skeleton-shimmer {
+    background: linear-gradient(90deg, #1f2335 25%, #2a2e42 50%, #1f2335 75%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
 }

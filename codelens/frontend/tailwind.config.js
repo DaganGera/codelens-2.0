@@ -7,16 +7,17 @@ export default {
     theme: {
         extend: {
             colors: {
-                'cl-bg': '#0D1117',
-                'cl-surface': '#161B22',
-                'cl-border': '#30363D',
-                'cl-blue': '#58A6FF',
-                'cl-green': '#3FB950',
-                'cl-yellow': '#D29922',
-                'cl-orange': '#F78166',
-                'cl-text': '#E6EDF3',
-                'cl-text-secondary': '#8B949E',
-                'cl-hover': '#1c2128',
+                'cl-bg': '#000000',
+                'cl-surface': '#0A0A0B',
+                'cl-border': '#27272A',
+                'cl-primary': '#ededed',
+                'cl-blue': '#0070F3',
+                'cl-green': '#10B981',
+                'cl-yellow': '#F5A623',
+                'cl-orange': '#F5A623',
+                'cl-text': '#EDEDED',
+                'cl-text-secondary': '#A1A1AA',
+                'cl-hover': '#18181B',
             },
             fontFamily: {
                 sans: ['Inter', 'system-ui', 'sans-serif'],

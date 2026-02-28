@@ -81,8 +81,12 @@ export default function FunctionsTab({ result, onFileClick }) {
 
             {/* Function list grouped by file */}
             <div className="flex-1 overflow-y-auto">
-                {filteredFiles.map(([file, defs]) => (
-                    <div key={file} className="border-b border-cl-border/50">
+                {filteredFiles.map(([file, defs], index) => (
+                    <div
+                        key={file}
+                        className={`border-b border-cl-border/50 animate-slideInUp stagger-[${index % 5 + 1}]`}
+                        style={{ animationDelay: `${index * 50}ms` }}
+                    >
                         {/* File header */}
                         <div className="sticky top-0 bg-cl-bg/95 backdrop-blur px-4 py-2 border-b border-cl-border/30">
                             <span

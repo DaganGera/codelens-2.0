@@ -13,6 +13,10 @@ from typing import Dict, List, Any, Optional
 
 from dotenv import load_dotenv
 
+# Global semaphore to prevent extreme 429 Rate Limits from parallel tasks
+# Ensures only 1 request fires off to the provider at a time
+LLM_SEMAPHORE = asyncio.Semaphore(1)
+
 # Load environment
 load_dotenv()
 
@@ -75,14 +79,16 @@ async def _call_gemini(prompt: str, max_retries: int = 3) -> str:
 
     for attempt in range(max_retries):
         try:
-            response = await asyncio.to_thread(
-                gemini_model.generate_content,
-                prompt,
-                generation_config=genai.GenerationConfig(
-                    temperature=0.3,
-                    max_output_tokens=4096,
-                ),
-            )
+            async with LLM_SEMAPHORE:
+                await asyncio.sleep(1.5)
+                response = await asyncio.to_thread(
+                    gemini_model.generate_content,
+                    prompt,
+                    generation_config=genai.GenerationConfig(
+                        temperature=0.3,
+                        max_output_tokens=4096,
+                    ),
+                )
             return response.text
         except Exception as e:
             if attempt < max_retries - 1:
@@ -108,23 +114,30 @@ async def _call_openai_compatible(prompt: str, max_retries: int = 3) -> str:
 
     for attempt in range(max_retries):
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                response = await client.post(base_url, headers=headers, json=payload)
+            async with LLM_SEMAPHORE:
+                await asyncio.sleep(1.0)
+                async with httpx.AsyncClient(timeout=60.0) as client:
+                    response = await client.post(base_url, headers=headers, json=payload)
 
-                if response.status_code == 200:
-                    data = response.json()
-                    return data["choices"][0]["message"]["content"]
-                elif response.status_code == 429:
-                    # Rate limited — wait and retry
-                    wait = min(2 ** attempt * 2, 30)
-                    print(f"[LLM] Rate limited, waiting {wait}s...")
-                    await asyncio.sleep(wait)
+            if response.status_code == 200:
+                data = response.json()
+                return data["choices"][0]["message"]["content"]
+            elif response.status_code == 429:
+                error_body = response.text.lower()
+                if "insufficient" in error_body or "quota" in error_body or "limit reached" in error_body or "billing" in error_body:
+                    # Fast fail for hard quota errors so the UI doesn't hang
+                    return f"API error (429): Rate Limit or Quota Exceeded. Please check your API limits."
+                
+                # Rate limited — wait and retry without holding the semaphore
+                wait = min(2 ** attempt * 2, 10)
+                print(f"[LLM] Rate limited, waiting {wait}s...")
+                await asyncio.sleep(wait)
+            else:
+                error_text = response.text[:200]
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(2 ** attempt)
                 else:
-                    error_text = response.text[:200]
-                    if attempt < max_retries - 1:
-                        await asyncio.sleep(2 ** attempt)
-                    else:
-                        return f"API error ({response.status_code}): {error_text}"
+                    return f"API error ({response.status_code}): {error_text}"
         except Exception as e:
             if attempt < max_retries - 1:
                 await asyncio.sleep(2 ** attempt)
@@ -304,7 +317,43 @@ Repo Map:
     return await _call_llm(prompt)
 
 
-# ── Function 5: Chat ─────────────────────────────────────────────────────
+# ── Function 5: Generate README ──────────────────────────────────────────
+
+async def generate_readme(repo_map: str, repo_name: str, language: str) -> str:
+    """Generate a complete README.md file."""
+    prompt = f"""You are a senior developer creating documentation for a project.
+Given the repo map below for "{repo_name}" (Primary language: {language}), write a complete, professional README.md file.
+
+Include the following sections (use standard markdown):
+1. Project Title & Badges (make up a few relevant badges)
+2. Description (What the project does and why it exists)
+3. Key Features (Bullet points)
+4. Architecture / Project Structure (Briefly explain the main folders/modules)
+5. Prerequisites & Installation (Guess the standard steps based on the language, e.g. npm install, pip install requirements.txt)
+6. Getting Started / Usage (How to run it)
+
+Rules:
+- Output ONLY valid markdown.
+- Do NOT wrap the entire response in ```markdown tags. Just output the raw markdown text.
+- Be specific to THIS codebase using actual names from the repo map.
+
+Repo Map:
+{repo_map}"""
+
+    response = await _call_llm(prompt)
+    
+    # Clean up if the LLM still wrapped it in markdown code blocks
+    if response.startswith("```markdown"):
+        response = response[11:]
+    if response.startswith("```md"):
+        response = response[5:]
+    if response.endswith("```"):
+        response = response[:-3]
+        
+    return response.strip()
+
+
+# ── Function 6: Chat ─────────────────────────────────────────────────────
 
 async def chat(question: str, repo_map: str, history: list) -> str:
     """Answer a developer's question about the codebase with multi-turn context."""
@@ -366,22 +415,66 @@ Repo Map:
         return _fallback_response(question)
 
 
-# ── Function 6: Analyze All (Parallel) ───────────────────────────────────
+# ── Function 7: Explain Security Vulnerabilities ─────────────────────────
 
-async def analyze_all(repo_map: str, parsed: dict, repo_name: str) -> dict:
+async def explain_vulnerabilities(findings: list, repo_name: str) -> str:
+    """Explain the security vulnerabilities found in the codebase and suggest remediations."""
+    if not findings:
+        return ""
+
+    vuln_summary = "\n".join([f"- {f['file']}:{f['line']} ({f['vuln_type']}): {f['code_snippet']}" for f in findings])
+    
+    prompt = f"""
+You are an expert Security Engineer reviewing the {repo_name} repository.
+Static analysis has flagged the following potential security vulnerabilities:
+
+{vuln_summary}
+
+Please provide a concise but professional markdown summary of these findings.
+For each unique vulnerability type found:
+1. Briefly explain why it is dangerous in this context.
+2. Provide a generic, safe code example of how to fix or mitigate the issue.
+
+Keep the tone urgent but constructive.
+    """.strip()
+
+    try:
+        response = await _call_llm(prompt)
+        return response
+    except Exception as e:
+        print(f"Error generating security explanations: {e}")
+        return ""
+
+
+# ── Function 8: Analyze All (Parallel) ───────────────────────────────────
+
+async def analyze_all(repo_map: str, parsed: dict, repo_name: str, security_findings: list = None) -> dict:
     """Run all LLM calls in parallel using asyncio.gather()."""
-    summary, module_descs, func_descs, exec_flow = await asyncio.gather(
+    language = parsed.get("primary_language", "unknown")
+    
+    tasks = [
         generate_summary(repo_map, repo_name, parsed.get("stats", {})),
         generate_module_descriptions(repo_map, parsed.get("modules", [])),
         generate_function_descriptions(repo_map, parsed.get("definitions", [])),
         generate_execution_flow(repo_map, parsed.get("entry_points", [])),
-    )
+        generate_readme(repo_map, repo_name, language),
+    ]
+
+    if security_findings:
+        tasks.append(explain_vulnerabilities(security_findings, repo_name))
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    # Convert exceptions to empty strings
+    results = [r if not isinstance(r, Exception) else "" for r in results]
 
     return {
-        "summary": summary,
-        "module_descriptions": module_descs,
-        "function_descriptions": func_descs,
-        "execution_flow": exec_flow,
+        "summary": results[0],
+        "module_descriptions": results[1] if isinstance(results[1], dict) else {},
+        "function_descriptions": results[2] if isinstance(results[2], dict) else {},
+        "execution_flow": results[3],
+        "readme": results[4],
+        "security_explanations": results[5] if len(results) > 5 else "",
     }
 
 

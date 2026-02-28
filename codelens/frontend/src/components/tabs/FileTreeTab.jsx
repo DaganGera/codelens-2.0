@@ -66,9 +66,10 @@ export default function FileTreeTab({ result, onFileClick }) {
                 <div
                     key={fullPath}
                     onClick={() => onFileClick(node.path || fullPath)}
-                    className="flex items-center gap-2 py-1.5 px-3 cursor-pointer
-                     hover:bg-cl-hover rounded transition-colors group"
-                    style={{ paddingLeft: `${depth * 20 + 12}px` }}
+                    className={`flex items-center gap-2 py-1.5 px-3 cursor-pointer
+                     hover:bg-cl-hover rounded transition-all duration-300 group
+                     animate-slideInUp stagger-[${(depth % 5) + 1}] relative`}
+                    style={{ animationDelay: `${(depth * 30)}ms` }}
                 >
                     <div className={`w-2.5 h-2.5 rounded-full ${color} flex-shrink-0`} />
                     {isEntry && <Star size={12} className="text-cl-yellow flex-shrink-0" fill="currentColor" />}
@@ -94,25 +95,28 @@ export default function FileTreeTab({ result, onFileClick }) {
             const Chevron = isExpanded ? ChevronDown : ChevronRight
 
             return (
-                <div key={fullPath}>
+                <div key={fullPath} className={`animate-slideInUp stagger-[${(depth % 5) + 1}]`} style={{ animationDelay: `${(depth * 30)}ms` }}>
                     <div
                         onClick={() => toggleExpand(fullPath)}
                         className="flex items-center gap-2 py-1.5 px-3 cursor-pointer
-                       hover:bg-cl-hover rounded transition-colors"
-                        style={{ paddingLeft: `${depth * 20 + 12}px` }}
+                       hover:bg-cl-hover rounded transition-colors group"
                     >
-                        <Chevron size={14} className="text-cl-text-secondary flex-shrink-0" />
+                        <Chevron size={14} className="text-cl-text-secondary flex-shrink-0 group-hover:text-cl-text transition-colors" />
                         <Folder size={14} className="text-cl-blue flex-shrink-0" />
-                        <span className="font-mono text-sm text-cl-text font-medium flex-1">
+                        <span className="font-mono text-sm text-cl-text font-medium flex-1 group-hover:text-cl-blue transition-colors">
                             {node.name}
                         </span>
                         {node.file_count > 0 && (
-                            <span className="text-cl-text-secondary text-xs bg-cl-surface px-1.5 py-0.5 rounded">
+                            <span className="text-cl-text-secondary text-xs bg-cl-surface px-1.5 py-0.5 rounded border border-cl-border">
                                 {node.file_count}
                             </span>
                         )}
                     </div>
-                    {isExpanded && children.map(child => renderNode(child, fullPath, depth + 1))}
+                    {isExpanded && (
+                        <div className="ml-4 pl-1 border-l border-cl-border/50">
+                            {children.map(child => renderNode(child, fullPath, depth + 1))}
+                        </div>
+                    )}
                 </div>
             )
         }
@@ -131,8 +135,8 @@ export default function FileTreeTab({ result, onFileClick }) {
                             key={f}
                             onClick={() => setFilter(f)}
                             className={`px-2.5 py-1 text-xs rounded-md transition-all ${filter === f
-                                    ? 'bg-cl-blue text-white'
-                                    : 'bg-cl-surface text-cl-text-secondary border border-cl-border hover:text-cl-text'
+                                ? 'bg-cl-blue text-white'
+                                : 'bg-cl-surface text-cl-text-secondary border border-cl-border hover:text-cl-text'
                                 }`}
                         >
                             {f}

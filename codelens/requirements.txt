@@ -6,6 +6,10 @@ tree-sitter-python==0.21.0
 tree-sitter-javascript==0.21.3
 tree-sitter-typescript==0.21.2
 tree-sitter-java==0.21.0
+tree-sitter-go
+tree-sitter-rust
+tree-sitter-c
+tree-sitter-cpp
 google-generativeai==0.8.0
 python-multipart==0.0.9
 aiofiles==23.2.1

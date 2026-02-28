@@ -26,7 +26,10 @@ export default function ExecutionFlowTab({ result }) {
                             <ol className="space-y-4 mb-6 counter-reset-item">{children}</ol>
                         ),
                         li: ({ children, ordered, index }) => (
-                            <li className="text-cl-text leading-7 flex gap-3 items-start">
+                            <li
+                                className="text-cl-text leading-7 flex gap-3 items-start opacity-0 animate-[slideInUp_0.4s_ease-out_forwards]"
+                                style={{ animationDelay: `${(index || 0) * 150}ms` }}
+                            >
                                 <span className="text-cl-blue font-mono font-bold text-lg flex-shrink-0 w-8 text-right">
                                     {(index || 0) + 1}.
                                 </span>

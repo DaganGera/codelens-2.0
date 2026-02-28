@@ -84,7 +84,8 @@ export default function ModulesTab({ result, onFileClick }) {
                     return (
                         <div
                             key={mod.name}
-                            className="bg-cl-surface border border-cl-border rounded-lg overflow-hidden transition-all"
+                            className={`bg-cl-surface border border-cl-border rounded-lg overflow-hidden transition-all duration-300 animate-slideInUp stagger-[${index % 5 + 1}]`}
+                            style={{ animationDelay: `${index * 50}ms` }}
                         >
                             {/* Module Header */}
                             <div

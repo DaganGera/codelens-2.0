@@ -55,26 +55,25 @@ export default function LoadingScreen({ repoName }) {
                                     transitionDelay: `${index * 100}ms`,
                                 }}
                             >
-                                {/* Status Icon */}
                                 <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
                                     {isComplete ? (
-                                        <div className="w-6 h-6 rounded-full bg-cl-green/20 flex items-center justify-center animate-in">
+                                        <div className="w-6 h-6 rounded-full bg-cl-green/20 flex items-center justify-center animate-fadeIn">
                                             <Check size={14} className="text-cl-green" />
                                         </div>
                                     ) : isActive ? (
                                         <Loader2 size={18} className="text-cl-blue animate-spin" />
                                     ) : (
-                                        <div className="w-2 h-2 rounded-full bg-cl-border" />
+                                        <div className="w-3 h-3 rounded-full skeleton-shimmer opacity-50" />
                                     )}
                                 </div>
 
                                 {/* Label */}
                                 <span
                                     className={`text-sm transition-colors duration-300 ${isComplete
-                                            ? 'text-cl-green'
-                                            : isActive
-                                                ? 'text-cl-text font-medium'
-                                                : 'text-cl-text-secondary'
+                                        ? 'text-cl-green'
+                                        : isActive
+                                            ? 'text-cl-text font-medium'
+                                            : 'text-cl-text-secondary'
                                         }`}
                                 >
                                     {step.label}
