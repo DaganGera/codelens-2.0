@@ -18,6 +18,9 @@ from pathlib import Path
 # restart the server mid-analysis.
 TEMP_DIR = Path(tempfile.gettempdir()) / "codelens_repos"
 
+# Refuse ZIP files that unpack to more than this
+MAX_UNPACKED_BYTES = 500 * 1024 * 1024
+
 # Regex for validating GitHub URLs
 GITHUB_URL_PATTERN = re.compile(
     r"^https?://github\.com/([a-zA-Z0-9\-_.]+)/([a-zA-Z0-9\-_.]+?)(?:\.git)?/?$"
@@ -123,6 +126,8 @@ async def ingest_zip(file_bytes: bytes, filename: str) -> dict:
 
         # Extract
         with zipfile.ZipFile(str(zip_path), "r") as zf:
+            if sum(i.file_size for i in zf.infolist()) > MAX_UNPACKED_BYTES:
+                raise ValueError("the archive is too large when unpacked")
             zf.extractall(str(local_path))
 
         # Remove the temp zip file

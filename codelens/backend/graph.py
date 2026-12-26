@@ -64,11 +64,19 @@ def build_dependency_graph(imports: list, flat_files: list, max_nodes: int = 20)
     # Nodes with high in-degree get a different style
     high_degree = [n for n in G.nodes() if G.in_degree(n) >= 3]
     if high_degree:
-        styled = ",".join(node_ids[n] for n in high_degree if n in node_ids)
-        if styled:
-            mermaid_lines.append(f"    style {styled} fill:#58A6FF,stroke:#333,stroke-width:2px,color:#fff")
+        # Mermaid's style statement takes one node, so write one per node
+        for n in high_degree:
+            mermaid_lines.append(f"    style {node_ids[n]} fill:#58A6FF,stroke:#333,stroke-width:2px,color:#fff")
 
     return "\n".join(mermaid_lines)
+
+
+def _find_path(candidate: str, all_paths: set) -> str | None:
+    """Shortest repo path that equals the candidate or ends with it as whole segments."""
+    if not candidate.strip("/"):
+        return None
+    matches = [p for p in all_paths if p == candidate or p.endswith("/" + candidate)]
+    return min(matches, key=lambda p: (len(p), p)) if matches else None
 
 
 def _resolve_import_target(statement: str, all_paths: set) -> list:
@@ -85,10 +93,9 @@ def _resolve_import_target(statement: str, all_paths: set) -> list:
                 f"{module_path}/__init__.py",
             ]
             for c in candidates:
-                for p in all_paths:
-                    if p.endswith(c):
-                        targets.append(p)
-                        break
+                found = _find_path(c, all_paths)
+                if found:
+                    targets.append(found)
 
     # JS/TS imports
     for quote in ['"', "'", '`']:
@@ -106,10 +113,9 @@ def _resolve_import_target(statement: str, all_paths: set) -> list:
                     f"{module_path}/index.ts",
                 ]
                 for c in candidates:
-                    for p in all_paths:
-                        if p.endswith(c):
-                            targets.append(p)
-                            break
+                    found = _find_path(c, all_paths)
+                    if found:
+                        targets.append(found)
             break
 
     return targets[:3]

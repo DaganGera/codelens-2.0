@@ -393,8 +393,12 @@ def parse_codebase(root_path: str) -> dict:
     module_files = defaultdict(list)  # module_name -> list of files
 
     # Walk directory
+    real_root = root.resolve()
     for path in sorted(root.rglob("*")):
         if not path.is_file():
+            continue
+        # A repo can contain symlinks to files outside it. Never read those.
+        if not path.resolve().is_relative_to(real_root):
             continue
         if _should_skip(path, root):
             continue

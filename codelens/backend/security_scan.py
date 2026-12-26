@@ -22,13 +22,13 @@ VULNERABILITY_PATTERNS = {
     "unsafe_eval": {
         "severity": "🔴",
         "name": "Unsafe Eval Usage",
-        "regex": re.compile(r"\beval\s*\("),
+        "regex": re.compile(r"(?:(?<![\w.])|\b(?:window|globalThis)\.)eval\s*\("),
         "description": "The `eval()` function is used, which can execute arbitrary code depending on user input. This is a severe security risk."
     },
     "unsafe_exec": {
         "severity": "🔴",
         "name": "Unsafe Exec Usage",
-        "regex": re.compile(r"\bexec\s*\("),
+        "regex": re.compile(r"(?<![\w.])exec\s*\("),
         "description": "The `exec()` function is used to execute strings as Python code dynamically. Similar to `eval`, this is highly dangerous if user input is involved."
     },
     "xss_vulnerability": {
